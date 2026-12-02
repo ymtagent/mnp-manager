@@ -1,12 +1,12 @@
-/* MNP管理 — 完全ローカル型 PWA (ver 4.0.0)
- * 画面は「📋 9回線・やること」と「🧮 損益計算」の2タブ、設定は右上の⚙️だけ。
+/* MNP管理 — 完全ローカル型 PWA (ver 4.1.0)
+ * 画面は「📋 9回線」「📊 一覧表」「🧮 損益計算」の3タブ、設定は右上の⚙️だけ。
  * 案件データはこの端末の localStorage にのみ保存します。外部送信は一切ありません。
  * 旧形式（mnp-manager:v1 / v2）のデータは、読み込み時に自動で新形式へ移行します。
  */
 (function () {
   'use strict';
 
-  var APP_VERSION = '4.0.0';
+  var APP_VERSION = '4.1.0';
   var STORAGE_KEY = 'mnp-manager:v2';
   var LEGACY_KEY = 'mnp-manager:v1';
   var DEFAULT_MONTHS = 7;
@@ -735,6 +735,7 @@
     $$('.tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === ui.tab); });
     var main = $('#main');
     if (ui.tab === 'calc') main.innerHTML = viewCalc();
+    else if (ui.tab === 'list') main.innerHTML = viewTable();
     else main.innerHTML = viewLines();
   }
 
@@ -913,7 +914,157 @@
       '<span class="chev">›</span></button>';
   }
 
-  /* ------------------------------------------------------------ tab 2 view */
+  /* ---------------------------------------------------------- tab 2: 一覧表 */
+
+  function tblDash() { return '<span class="tbl-muted">—</span>'; }
+  function tblText(v, ell) {
+    if (isBlank(v)) return tblDash();
+    return ell ? '<span class="ell">' + esc(v) + '</span>' : esc(v);
+  }
+  function tblStack(main, sub, cls) {
+    return '<span class="cell2"><b>' + main + '</b>' +
+      (sub ? '<small class="' + (cls || '') + '">' + sub + '</small>' : '') + '</span>';
+  }
+  /* 解除予定日のあるオプション（未解除）を早い順に1件＋残り件数で表示 */
+  function optionDueCell(c, r) {
+    var dues = [], open = 0;
+    (r.options || []).forEach(function (o) {
+      if (o.cancelled) return;
+      open++;
+      var d = o.cancelDue || optionAutoDate(r, o, c);
+      if (d) dues.push(d);
+    });
+    if (dues.length) {
+      dues.sort();
+      var dl = daysLeft(dues[0]);
+      var cls = dl != null && dl < 0 ? 'exp' : (dl != null && dl <= 7 ? 'warn' : '');
+      return tblStack(esc(shortDate(dues[0])),
+        dues.length > 1 ? 'ほか' + (dues.length - 1) + '件' : (dl != null ? dueText(dues[0]) : ''), cls);
+    }
+    if (open) return '<span class="tbl-muted">OP' + open + '件</span>';
+    return tblDash();
+  }
+  function hasMonthly(r) {
+    return !!(toNum(r.planBase) || toNum(r.deviceMonthly) || toNum(r.otherMonthly) ||
+      (r.options && r.options.length) || (r.discounts && r.discounts.length));
+  }
+
+  function viewTable() {
+    var c = currentCase();
+    if (!c) {
+      return '<div class="stack">' + emptyState('📊', '一覧にする案件がありません',
+        '内蔵の初期データを入れるか、新しい案件を作ってください。',
+        [['📦 内蔵の初期データを入れる', 'load-builtin', 'primary'], ['＋ 新しい案件', 'add-case', '']]) + '</div>';
+    }
+    var t = calcCase(c);
+    return '<div class="stack">' +
+      '<section class="card table-card">' +
+      '<div class="card-head"><h2>9回線 一覧表</h2>' +
+      '<div class="head-tools">' +
+      (state.mask ? '<span class="pill">🔒 マスク</span>' : '') +
+      '<span class="muted-sm">' + (c.lineCount || DEFAULT_LINES) + '台</span>' +
+      '</div></div>' +
+      '<div class="table-scroll">' + linesTable(c) + '</div>' +
+      '<p class="table-note">行をタップすると編集 ・ 横スクロールで全項目</p>' +
+      '</section>' +
+      '<section class="card table-card">' +
+      '<div class="card-head"><h2>損益サマリー</h2>' +
+      '<div class="head-fig"><span>利益</span><b class="' + moneyCls(t.profit) + '">' + signedYen(t.profit) + '</b></div>' +
+      '</div>' +
+      '<div class="table-scroll">' + summaryTable(c) + '</div>' +
+      '<p class="table-note">維持費は' + c.months + 'ヶ月分 ・ 行をタップで損益計算へ</p>' +
+      '</section>' +
+      '</div>';
+  }
+
+  function linesTable(c) {
+    var h = '<table class="tbl tbl-lines"><thead><tr>' +
+      '<th class="c-no">回線</th><th>キャリア</th><th>契約者</th><th>使用者</th><th>電話番号</th>' +
+      '<th>端末</th><th>MNP予約番号</th><th class="num">値引後月額</th><th>OP解除予定</th><th>メモ</th>' +
+      '</tr></thead><tbody>';
+
+    c.lines.forEach(function (l, i) {
+      var x = rowCalc(l, c.months);
+      var resCell = tblDash();
+      if (l.reservation || l.expiry) {
+        var dl = l.expiry ? daysLeft(l.expiry) : null;
+        var cls = dl == null ? '' : (dl < 0 ? 'exp' : (dl <= 7 ? 'warn' : ''));
+        resCell = tblStack(
+          l.reservation ? esc(showReservation(l.reservation)) : '<span class="tbl-muted">期限のみ</span>',
+          l.expiry ? '〜' + shortDate(l.expiry) + (dl != null ? '（' + dueText(l.expiry) + '）' : '') : '', cls);
+      }
+      h += '<tr data-action="open-line" data-i="' + i + '"' + (isActiveLine(l) ? '' : ' class="dim"') + '>' +
+        '<td class="c-no">' + (CIRCLED[i] || (i + 1)) + '</td>' +
+        '<td>' + tblText(l.carrier) + '</td>' +
+        '<td>' + tblText(l.contractor, true) + '</td>' +
+        '<td>' + tblText(l.user, true) + '</td>' +
+        '<td class="num">' + (l.number ? esc(showNumber(l.number)) : tblDash()) + '</td>' +
+        '<td>' + tblText(l.model, true) + '</td>' +
+        '<td>' + resCell + '</td>' +
+        '<td class="num">' + (hasMonthly(l) ? yen(x.eff) : tblDash()) + '</td>' +
+        '<td>' + optionDueCell(c, l) + '</td>' +
+        '<td>' + tblText(l.note, true) + '</td>' +
+        '</tr>';
+    });
+
+    [['net', c.net, '🌐', 'ネット回線'], ['denki', c.denki, '⚡', 'でんき']].forEach(function (p) {
+      var kind = p[0], r = p[1], icon = p[2], nm = p[3];
+      var x = rowCalc(r, c.months);
+      h += '<tr class="tbl-special" data-action="open-calc-row" data-kind="' + kind + '">' +
+        '<td class="c-no">' + icon + '</td>' +
+        '<td>' + tblText(r.carrier) + '</td>' +
+        '<td>' + esc(nm) + '</td>' +
+        '<td>' + tblText(r.user, true) + '</td>' +
+        '<td class="num">' + (r.number ? esc(showNumber(r.number)) : tblDash()) + '</td>' +
+        '<td>' + tblText(r.plan, true) + '</td>' +
+        '<td>' + tblDash() + '</td>' +
+        '<td class="num">' + (hasMonthly(r) ? yen(x.eff) : tblDash()) + '</td>' +
+        '<td>' + optionDueCell(c, r) + '</td>' +
+        '<td>' + tblText(r.note, true) + '</td>' +
+        '</tr>';
+    });
+
+    return h + '</tbody></table>';
+  }
+
+  function summaryTable(c) {
+    var h = '<table class="tbl tbl-sum"><thead><tr>' +
+      '<th class="c-no">回線</th><th class="num">初期費用</th><th class="num">実質月額</th>' +
+      '<th class="num">維持費（' + c.months + 'ヶ月）</th><th class="num">現金CB</th><th class="num">ポイントCB</th><th class="num">利益</th>' +
+      '</tr></thead><tbody>';
+
+    function row(icon, r, attrs, cls) {
+      var x = rowCalc(r, c.months);
+      return '<tr' + (attrs || '') + (cls ? ' class="' + cls + '"' : '') + '>' +
+        '<td class="c-no">' + icon + '</td>' +
+        '<td class="num">' + yen(x.init) + '</td>' +
+        '<td class="num">' + yen(x.eff) + '</td>' +
+        '<td class="num">' + yen(x.term) + '</td>' +
+        '<td class="num">' + yen(x.cbCash) + '</td>' +
+        '<td class="num">' + yen(x.cbPoints) + '</td>' +
+        '<td class="num ' + moneyCls(x.profit) + '">' + signedYen(x.profit) + '</td>' +
+        '</tr>';
+    }
+
+    c.lines.forEach(function (l, i) {
+      h += row(CIRCLED[i] || (i + 1), l, ' data-action="open-calc-row" data-i="' + i + '"', isActiveLine(l) ? '' : 'dim');
+    });
+    h += row('🌐', c.net, ' data-action="open-calc-row" data-kind="net"', 'tbl-special');
+    h += row('⚡', c.denki, ' data-action="open-calc-row" data-kind="denki"', 'tbl-special');
+
+    var t = calcCase(c);
+    h += '<tr class="total-row"><td class="c-no">合計</td>' +
+      '<td class="num">' + yen(t.init) + '</td>' +
+      '<td class="num">' + yen(t.eff) + '</td>' +
+      '<td class="num">' + yen(t.term) + '</td>' +
+      '<td class="num">' + yen(t.cbCash) + '</td>' +
+      '<td class="num">' + yen(t.cbPoints) + '</td>' +
+      '<td class="num ' + moneyCls(t.profit) + '">' + signedYen(t.profit) + '</td></tr>';
+
+    return h + '</tbody></table>';
+  }
+
+  /* ------------------------------------------------------------ tab 3 view */
 
   function selInfo(c) {
     var s = ui.sel || 'line0';
@@ -2009,6 +2160,7 @@
     calcCase: calcCase,
     rowCalc: rowCalc,
     scanActions: scanActions,
+    viewTable: viewTable,
     importCSVText: importCSVText,
     render: render
   };

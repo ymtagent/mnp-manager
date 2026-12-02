@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MNP管理</title>
-<meta name="description" content="スマホ9台のMNP案件を、9回線のやることと損益計算の2画面で管理するアプリ">
+<meta name="description" content="スマホ9台のMNP案件を、9回線のやること・一覧表・損益計算の3画面で管理するアプリ">
 <meta name="theme-color" content="#4f46e5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,7 +14,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon-192.png">
-<link rel="stylesheet" href="./styles.css?v=20261203">
+<link rel="stylesheet" href="./styles.css?v=20261203b">
 </head>
 <body>
 <div class="app">
@@ -38,7 +38,10 @@
 
   <nav class="tabbar" id="tabbar" aria-label="メインナビゲーション">
     <button class="tab" data-action="tab" data-tab="lines" type="button">
-      <span class="tab-icon" aria-hidden="true">📋</span><span class="tab-label">9回線・やること</span>
+      <span class="tab-icon" aria-hidden="true">📋</span><span class="tab-label">9回線</span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="list" type="button">
+      <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">一覧表</span>
     </button>
     <button class="tab" data-action="tab" data-tab="calc" type="button">
       <span class="tab-icon" aria-hidden="true">🧮</span><span class="tab-label">損益計算</span>
@@ -62,7 +65,7 @@
   <option value="楽天モバイル"></option>
 </datalist>
 
-<script src="./initial-data.js?v=20261203"></script>
-<script src="./app.js?v=20261203"></script>
+<script src="./initial-data.js?v=20261203b"></script>
+<script src="./app.js?v=20261203b"></script>
 </body>
 </html>
