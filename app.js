@@ -1,11 +1,12 @@
-/* MNP管理 — 完全ローカル型 PWA (ver 2)
+/* MNP管理 — 完全ローカル型 PWA (ver 3)
  * データはこの端末の localStorage にのみ保存します。外部送信は一切ありません。
  * 旧形式 (mnp-manager:v1) のデータは、読み込み時に v2 形式へ自動移行します。
+ * 初回は initial-data.js の匿名8案件（72回線）から始まります。CSV読み込みは不要です。
  */
 (function () {
   'use strict';
 
-  var APP_VERSION = '2.0.0';
+  var APP_VERSION = '3.0.0';
   var STORAGE_KEY = 'mnp-manager:v2';
   var LEGACY_KEY = 'mnp-manager:v1';
   var DEFAULT_MONTHS = 7;
@@ -265,7 +266,7 @@
   }
 
   function blankState() {
-    return { version: 2, cases: [], currentId: null, mask: true, savedAt: null };
+    return { version: 2, builtin: null, cases: [], currentId: null, mask: true, savedAt: null };
   }
 
   function readStore(key) {
@@ -273,6 +274,33 @@
       var raw = localStorage.getItem(key);
       return raw ? JSON.parse(raw) : null;
     } catch (e) { return null; }
+  }
+
+  function builtinDataId() {
+    var b = window.MNP_BUILTIN_DATA;
+    return b && typeof b.id === 'string' ? b.id : '';
+  }
+
+  /* 内蔵の匿名8案件（72回線）。初回表示の初期データに使う。 */
+  function seedBuiltin() {
+    var b = window.MNP_BUILTIN_DATA;
+    var out = blankState();
+    if (!b || !Array.isArray(b.cases)) return out;
+    out.builtin = builtinDataId() || null;
+    out.cases = b.cases.map(normalizeCase).filter(Boolean);
+    out.currentId = out.cases[0] ? out.cases[0].id : null;
+    /* 次回以降も同じIDで開けるよう、ここで保存しておく */
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(out)); } catch (e) { }
+    seedBuiltin.seeded = true;
+    return out;
+  }
+
+  /* 旧バージョンが入れた「サンプル」だけの状態か（手入力があれば false） */
+  function looksLikeInitialSample(cases) {
+    if (!Array.isArray(cases) || !cases.length) return false;
+    return cases.every(function (c) {
+      return c && typeof c.name === 'string' && c.name.indexOf('サンプル') === 0;
+    });
   }
 
   function load() {
@@ -283,9 +311,20 @@
       var old = readStore(LEGACY_KEY);
       if (old && Array.isArray(old.cases) && old.cases.length) { raw = old; fromLegacy = true; }
     }
-    if (!raw || !Array.isArray(raw.cases)) return blankState();
+    var builtinId = builtinDataId();
+
+    /* データが無い端末は、CSV読み込みなしで内蔵の匿名8案件から始める。
+     * ただし内蔵データを全部消した状態（builtin 印つきで0件）は、消したまま尊重する。 */
+    if (!raw || !Array.isArray(raw.cases) || (!raw.cases.length && !(builtinId && raw.builtin === builtinId))) {
+      return seedBuiltin();
+    }
+    /* 旧「サンプル3案件」しか保存されていない端末は内蔵データへ入れ替える。
+     * 手入力・CSV・テンプレートで作った案件が1件でもあれば触らない。 */
+    if (builtinId && !raw.builtin && looksLikeInitialSample(raw.cases)) return seedBuiltin();
+
     var out = {
       version: 2,
+      builtin: typeof raw.builtin === 'string' ? raw.builtin : null,
       cases: raw.cases.map(normalizeCase).filter(Boolean),
       currentId: null,
       mask: raw.mask !== false,
@@ -738,8 +777,8 @@
   function viewCompare() {
     if (!state.cases.length) {
       return emptyState('📊', 'まだ案件がありません',
-        'スプレッドシートのCSVを取り込むか、キャリアプリセット付きテンプレートで始められます。',
-        [['💾 CSVを読み込む', 'go-data', 'primary'], ['🧩 テンプレートから作る', 'new-template', '']]);
+        '内蔵の匿名8案件（72回線）を入れるか、キャリアプリセット付きテンプレートで始められます。',
+        [['📦 内蔵の8案件を入れる', 'load-builtin', 'primary'], ['🧩 テンプレートから作る', 'new-template', '']]);
     }
     var cases = sortedCases();
     var total = cases.reduce(function (s, c) { return s + calcCase(c).profit; }, 0);
@@ -970,13 +1009,19 @@
     return '<div class="stack">' +
       '<div id="report-slot">' + reportHtml() + '</div>' +
       '<div class="card"><h2>データの読み書き</h2><div class="data-list">' +
+      dataItem('📦', '内蔵の匿名8案件', '匿名化した8案件・72回線を入れ直します（CSV不要）', '入れる', 'load-builtin') +
       dataItem('🧩', '新DBテンプレート', 'キャリアプリセット付きの9回線＋ネット・でんき案件を作ります', '作る', 'new-template') +
-      dataItem('📥', 'CSV読み込み', 'スプレッドシートから書き出したCSVを取り込みます', 'CSVを選ぶ', 'import-csv') +
       dataItem('📤', 'JSONバックアップ', '全案件を1つのJSONファイルに書き出します（新形式v2）', '書き出す', 'export-json') +
       dataItem('📂', 'JSON復元', 'バックアップから案件を復元します（旧形式もOK）', '読み込む', 'import-json') +
-      dataItem('✨', 'サンプルデータ', '架空の3案件を入れて動作を試せます', '入れる', 'load-sample') +
-      dataItem('🗑', '全データ初期化', 'この端末に保存した全案件を削除します', '初期化', 'clear-all', true) +
+      dataItem('📥', 'CSV読み込み（補助）', '普段は操作不要。スプレッドシートのCSVで入れ替える時だけ使います', 'CSVを選ぶ', 'import-csv') +
+      dataItem('✨', 'サンプルデータ', '架空の3案件を今の案件に追加して試せます', '入れる', 'load-sample') +
+      dataItem('🗑', '全データ初期化', '保存した案件を削除して、内蔵の8案件に戻します', '初期化', 'clear-all', true) +
       '</div></div>' +
+      '<div class="card"><h2>📦 内蔵の初期データ</h2><p class="privacy">' +
+      '最初から入っている8案件・72回線は、実在の氏名・電話番号・MNP予約番号・店舗名・住所・メールを含まない<b>匿名データ</b>です（回線名は「回線1」〜「回線9」）。' +
+      '初期費用・月額・割引・CB・その他調整・合計利益（<b>' + yen(builtinProfit()) + '</b>）は元のスプレッドシートと1円単位で一致し、維持月数は7ヶ月です。' +
+      '自由に編集・追加・削除できます。' +
+      '</p></div>' +
 
       '<div class="card"><h2>保存状況</h2><div class="stat-grid">' +
       '<div class="stat"><span>案件数</span><b>' + state.cases.length + '件</b></div>' +
@@ -1578,6 +1623,7 @@
     if (a === 'export-json') { exportJson(); return; }
     if (a === 'import-json') { $('#json-input').click(); return; }
     if (a === 'load-sample') { loadSample(); return; }
+    if (a === 'load-builtin') { loadBuiltin(); return; }
     if (a === 'clear-all') { clearAll(); return; }
   });
 
@@ -2211,6 +2257,26 @@
     render();
   }
 
+  function builtinProfit() {
+    var b = window.MNP_BUILTIN_DATA;
+    if (!b || !Array.isArray(b.cases)) return 0;
+    return b.cases.reduce(function (s, c) {
+      var n = normalizeCase(c);
+      return s + (n ? calcCase(n).profit : 0);
+    }, 0);
+  }
+
+  function loadBuiltin() {
+    var b = window.MNP_BUILTIN_DATA;
+    if (!b || !Array.isArray(b.cases) || !b.cases.length) { toast('内蔵データがありません'); return; }
+    if (state.cases.length && !window.confirm('いまの' + state.cases.length + '案件を、内蔵の匿名8案件（72回線）で置き換えます。よろしいですか？\n（先にJSONバックアップを取っておくと安心です）')) return;
+    state = seedBuiltin();
+    ui.report = { cls: '', text: '📦 内蔵の匿名8案件（72回線）を入れました（合計利益 ' + yen(builtinProfit()) + '）' };
+    ui.tab = 'compare';
+    render();
+    toast('内蔵の8案件を入れました');
+  }
+
   function loadSample() {
     if (state.cases.length && !window.confirm('いまのデータに、架空のサンプル3案件を追加します。よろしいですか？')) return;
     var samples = buildSamples();
@@ -2224,15 +2290,13 @@
   }
 
   function clearAll() {
-    if (!state.cases.length) { toast('消すデータがありません'); return; }
-    if (!window.confirm('この端末に保存した全案件（' + state.cases.length + '件）を削除します。元に戻せません。よろしいですか？')) return;
-    if (!window.confirm('本当に削除しますか？（最後の確認です）')) return;
-    state = blankState();
+    if (!window.confirm('この端末に保存した案件を削除して、内蔵の匿名8案件に戻します。よろしいですか？\n（先にJSONバックアップを取っておくと安心です）')) return;
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(LEGACY_KEY);
     } catch (e) { }
-    ui.report = { cls: 'warn', text: '🗑 全データを削除しました' };
+    state = seedBuiltin();
+    ui.report = { cls: 'warn', text: '🗑 初期化しました（内蔵の匿名8案件に戻しました）' };
     render();
     toast('初期化しました');
   }
@@ -2326,6 +2390,7 @@
   });
 
   render();
+  if (seedBuiltin.seeded) toast('内蔵の匿名8案件（CSV読み込み不要）を入れました');
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
@@ -2335,6 +2400,8 @@
 
   window.__mnp = {
     version: APP_VERSION,
+    builtinId: builtinDataId(),
+    builtinProfit: builtinProfit,
     carriers: CARRIERS,
     getState: function () { return state; },
     calcCase: calcCase,
