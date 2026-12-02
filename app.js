@@ -500,8 +500,13 @@
   }
 
   function closeSheet() {
-    $('#sheet').hidden = true;
-    $('#sheet').innerHTML = '';
+    var active = document.activeElement;
+    var sheetEl = $('#sheet');
+    if (active && sheetEl.contains(active) && typeof active.blur === 'function') {
+      try { active.blur(); } catch (e) { }
+    }
+    sheetEl.hidden = true;
+    sheetEl.innerHTML = '';
     $('#overlay').hidden = true;
     document.body.style.overflow = '';
     ui.sheet = null;
@@ -999,7 +1004,6 @@
 
     if (!raw.length) throw new Error('案件ブロックが見つかりませんでした（1列目が案件名の行が必要です）');
 
-    var names = {};
     var cases = raw.map(function (rc) {
       var lines = rc.lines.slice(0, 12);
       while (lines.length < 9) lines.push(emptyRow('line'));
