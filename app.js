@@ -293,7 +293,11 @@
 
   /* 旧内蔵データ（匿名8案件）が手つかずで残っているか。編集していれば false。 */
   function isPristineOldBuiltin(cases) {
-    if (!Array.isArray(cases) || cases.length !== 8) return false;
+    if (!Array.isArray(cases) || !cases.length) return false;
+    if (cases.length === 1 && cases[0] && cases[0].id === 'builtin1-1') {
+      return toNum(cases[0].createdAt) === toNum(cases[0].updatedAt);
+    }
+    if (cases.length !== 8) return false;
     for (var i = 0; i < cases.length; i++) {
       var c = cases[i];
       if (!c || typeof c.id !== 'string' || !/^anon8-[1-8]$/.test(c.id)) return false;
@@ -843,7 +847,7 @@
       '<button class="line-main" data-action="toggle-line" data-i="' + i + '" type="button" aria-expanded="' + open + '">' +
       '<span class="line-no">' + (CIRCLED[i] || (i + 1)) + '</span>' +
       '<span class="line-body">' +
-      '<span class="line-1"><b>' + esc(l.contractor || '契約者 未入力') + '</b>' +
+      '<span class="line-1"><b>' + esc(l.contractor || ('回線' + (i + 1))) + '</b>' +
       (l.user && l.user !== l.contractor ? '<em>／' + esc(l.user) + '</em>' : '') +
       '<span class="tag">' + esc(l.carrier || c.toCarrier || 'キャリア未設定') + '</span>' +
       (optCount ? '<span class="tag warn">解除' + optCount + '</span>' : '') + '</span>' +

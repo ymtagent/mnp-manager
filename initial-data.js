@@ -4,7 +4,7 @@
  * このファイルはアプリ本体の一部で、端末内の localStorage には触れません。
  */
 window.MNP_BUILTIN_DATA = {
- "id": "builtin1-v1",
+ "id": "builtin1-v2",
  "label": "内蔵の初期データ（直近1案件）",
  "note": "実在の氏名・電話番号・MNP予約番号・店舗名・住所・メールを含みません。金額は元データと1円単位で一致します。",
  "months": 7,
@@ -44,7 +44,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線1",
+     "contractor": "",
      "model": "15→17e",
      "yahoo": "あり"
     },
@@ -69,7 +69,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線2",
+     "contractor": "",
      "model": "15→17e",
      "yahoo": "あり"
     },
@@ -94,7 +94,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線3",
+     "contractor": "",
      "model": "8",
      "yahoo": "あり"
     },
@@ -119,7 +119,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線4",
+     "contractor": "",
      "model": "SE",
      "yahoo": "あり"
     },
@@ -144,7 +144,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線5",
+     "contractor": "",
      "model": "7Plusピンク",
      "yahoo": "あり"
     },
@@ -169,7 +169,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線6",
+     "contractor": "",
      "model": "12ProMax Blue",
      "yahoo": "あり"
     },
@@ -194,7 +194,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線7",
+     "contractor": "",
      "model": "12ProMax gold",
      "yahoo": "あり"
     },
@@ -219,7 +219,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線8",
+     "contractor": "",
      "model": "7Plusブルー",
      "yahoo": "なし"
     },
@@ -244,7 +244,7 @@ window.MNP_BUILTIN_DATA = {
       }
      ],
      "options": [],
-     "contractor": "回線9",
+     "contractor": "",
      "model": "Android",
      "yahoo": "あり"
     }
