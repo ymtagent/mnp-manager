@@ -811,7 +811,7 @@
         '<div class="next-left"><span class="kicker">次のMNP予定</span>' +
         '<b class="next-date">未設定</b>' +
         '<span class="next-note">契約日を入れると180日後を自動計算</span></div>' +
-        '<div class="next-count"><b>設定</b><span>タップ</span></div></section>';
+        '<div class="next-count"><b>＋</b><span>設定</span></div></section>';
     }
     var dl = daysLeft(n.date);
     var past = dl != null && dl < 0;
@@ -977,7 +977,7 @@
 
       '<section class="card pick-card">' +
       '<div class="card-head"><h2>編集する回線</h2>' +
-      '<span class="sel-profit ' + moneyCls(x.profit) + '" id="sel-profit">' + signedYen(x.profit) + '</span></div>' +
+      '<div class="head-fig"><span>この回線</span><b class="' + moneyCls(x.profit) + '" id="sel-profit">' + signedYen(x.profit) + '</b></div></div>' +
       '<div class="chips">' +
       c.lines.map(function (l, i) {
         return '<button class="chip' + (ui.sel === 'line' + i ? ' on' : '') + '" data-action="sel" data-sel="line' + i + '" type="button">' + (CIRCLED[i] || (i + 1)) + '</button>';
@@ -1067,8 +1067,8 @@
       '</div>' +
       '<div class="three-grid">' +
       '<label class="fld"><span>契約日</span><input class="inp" type="date" data-case="contractDate" value="' + esc(normDate(c.contractDate)) + '"></label>' +
-      '<label class="fld"><span>回線数</span><input class="inp num" inputmode="numeric" data-case="lineCount" value="' + esc(val(c.lineCount)) + '"></label>' +
-      '<label class="fld"><span>最低維持</span><input class="inp num" inputmode="numeric" data-case="months" value="' + esc(val(c.months)) + '"></label>' +
+      '<label class="fld"><span>回線数（台）</span><input class="inp num" inputmode="numeric" data-case="lineCount" value="' + esc(val(c.lineCount)) + '"></label>' +
+      '<label class="fld"><span>最低維持（ヶ月）</span><input class="inp num" inputmode="numeric" data-case="months" value="' + esc(val(c.months)) + '"></label>' +
       '</div>' +
       '<p class="hint">維持月数は初期値7ヶ月。変えると下の利益がすぐ再計算されます。</p>' +
       '</section>';
@@ -1116,7 +1116,7 @@
     return '<section class="card">' +
       '<div class="card-head"><h2>契約後やることメモ</h2></div>' +
       '<label class="fld"><span>メモ</span><textarea class="inp" data-case="memo" rows="3" placeholder="例）増量OPは12/10までに解除／CBは3ヶ月後に入金確認">' + esc(c.memo) + '</textarea></label>' +
-      '<label class="fld"><span>' + esc(s.label + ' のメモ') + '</span><input class="inp" data-row="note" value="' + esc(r.note) + '" placeholder="この回線のメモ（任意）" autocomplete="off"></label>' +
+      '<label class="fld"><span>' + esc(s.name) + ' のメモ</span><input class="inp" data-row="note" value="' + esc(r.note) + '" placeholder="この回線のメモ（任意）" autocomplete="off"></label>' +
       '<div class="two-grid">' +
       '<label class="fld"><span>CB受取予定日</span><input class="inp" type="date" data-case="cbDue" value="' + esc(normDate(c.cbDue)) + '"></label>' +
       '<label class="switch-line"><span>CB受取済</span><input type="checkbox" data-case="cbReceived"' + (c.cbReceived ? ' checked' : '') + '><i class="track"></i></label>' +
@@ -1154,7 +1154,7 @@
     setText('pv-cb', yen(t.cb));
     setText('pv-cost', yen(t.cost));
     var sp = document.getElementById('sel-profit');
-    if (sp) { sp.textContent = signedYen(x.profit); sp.className = 'sel-profit ' + moneyCls(x.profit); }
+    if (sp) { sp.textContent = signedYen(x.profit); sp.className = moneyCls(x.profit); }
     setText('init-subtotal', yen(x.init));
     setText('run-term', yen(x.term));
     setText('run-total', yen(x.term));
