@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MNP管理</title>
-<meta name="description" content="スマホ9台のMNP案件を、キャリア別プラン・割引・CBまで端末の中だけで管理する利益計算アプリ">
+<meta name="description" content="スマホ9台のMNP案件を、9回線のやることと損益計算の2画面で管理するアプリ">
 <meta name="theme-color" content="#4f46e5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,18 +18,18 @@
 </head>
 <body>
 <div class="app">
-  <header class="topbar">
-    <div class="topbar-text">
-      <h1 id="app-title">MNP管理</h1>
-      <p id="app-sub" class="sub">案件とキャリア別プランを端末内で管理</p>
+  <header class="appbar">
+    <div class="appbar-txt">
+      <h1>MNP管理</h1>
+      <p id="app-sub">9回線をひと目で</p>
     </div>
-    <span class="lock" title="データはこの端末内だけに保存されます" aria-label="端末内保存">🔒</span>
+    <button class="gear" id="gear-btn" data-action="open-settings" type="button" aria-label="設定">⚙️</button>
   </header>
 
   <main id="main" class="main">
     <noscript>
       <div class="empty">
-        <div class="emoji">📱</div>
+        <div class="empty-emoji">📱</div>
         <h2>JavaScript が必要です</h2>
         <p>Safari の設定で JavaScript を有効にしてから開き直してください。</p>
       </div>
@@ -37,27 +37,30 @@
   </main>
 
   <nav class="tabbar" id="tabbar" aria-label="メインナビゲーション">
-    <button class="tab" data-action="tab" data-tab="compare" type="button">
-      <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">案件比較</span>
+    <button class="tab" data-action="tab" data-tab="lines" type="button">
+      <span class="tab-icon" aria-hidden="true">📋</span><span class="tab-label">9回線・やること</span>
     </button>
     <button class="tab" data-action="tab" data-tab="calc" type="button">
-      <span class="tab-icon" aria-hidden="true">🧮</span><span class="tab-label">利益計算</span>
-    </button>
-    <button class="tab" data-action="tab" data-tab="ledger" type="button">
-      <span class="tab-icon" aria-hidden="true">📱</span><span class="tab-label">9台台帳</span>
-    </button>
-    <button class="tab" data-action="tab" data-tab="data" type="button">
-      <span class="tab-icon" aria-hidden="true">💾</span><span class="tab-label">データ管理</span>
+      <span class="tab-icon" aria-hidden="true">🧮</span><span class="tab-label">損益計算</span>
     </button>
   </nav>
 </div>
 
 <div id="overlay" class="overlay" hidden></div>
-<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <input type="file" id="csv-input" accept=".csv,text/csv,text/plain" hidden>
 <input type="file" id="json-input" accept=".json,application/json,text/plain" hidden>
+
+<datalist id="carrier-list">
+  <option value="UQモバイル"></option>
+  <option value="ワイモバイル"></option>
+  <option value="docomo"></option>
+  <option value="au"></option>
+  <option value="ソフトバンク"></option>
+  <option value="楽天モバイル"></option>
+</datalist>
 
 <script src="./initial-data.js"></script>
 <script src="./app.js"></script>
