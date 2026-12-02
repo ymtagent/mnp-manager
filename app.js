@@ -810,8 +810,8 @@
       return '<section class="card next-card" data-action="edit-mnp-date" role="button" tabindex="0">' +
         '<div class="next-left"><span class="kicker">次のMNP予定</span>' +
         '<b class="next-date">未設定</b>' +
-        '<span class="next-note">契約日を入れると180日後を自動計算（タップで指定日）</span></div>' +
-        '<div class="next-count"><b>—</b><span>日</span></div></section>';
+        '<span class="next-note">契約日を入れると180日後を自動計算</span></div>' +
+        '<div class="next-count"><b>設定</b><span>タップ</span></div></section>';
     }
     var dl = daysLeft(n.date);
     var past = dl != null && dl < 0;
@@ -828,6 +828,14 @@
     var optCount = (l.options || []).filter(function (o) { return !o.cancelled && (o.cancelDue || optionAutoDate(l, o, c)); }).length;
     var dl = daysLeft(l.expiry);
     var expiryChip = l.expiry ? '<i class="' + (dl != null && dl < 0 ? 'exp' : dl != null && dl <= 7 ? 'warn' : '') + '">期限 ' + shortDate(l.expiry) + (dl != null ? '（' + dueText(l.expiry) + '）' : '') + '</i>' : '';
+    var meta = [];
+    if (l.number) meta.push(esc(showNumber(l.number)));
+    if (l.model) meta.push(esc(l.model));
+    var line2 = meta.length ? '<span class="line-2">' + meta.join('<i>・</i>') + '</span>' : '';
+    var line3parts = [];
+    if (l.reservation) line3parts.push('予約 ' + esc(showReservation(l.reservation)));
+    if (expiryChip) line3parts.push(expiryChip);
+    var line3 = line3parts.length ? '<span class="line-3">' + line3parts.join(' ') + '</span>' : '';
     return '<article class="line' + (open ? ' open' : '') + '">' +
       '<button class="line-main" data-action="toggle-line" data-i="' + i + '" type="button" aria-expanded="' + open + '">' +
       '<span class="line-no">' + (CIRCLED[i] || (i + 1)) + '</span>' +
@@ -836,8 +844,7 @@
       (l.user && l.user !== l.contractor ? '<em>／' + esc(l.user) + '</em>' : '') +
       '<span class="tag">' + esc(l.carrier || c.toCarrier || 'キャリア未設定') + '</span>' +
       (optCount ? '<span class="tag warn">解除' + optCount + '</span>' : '') + '</span>' +
-      '<span class="line-2">' + esc(showNumber(l.number)) + '<i>・</i>' + esc(l.model || '端末 未入力') + '</span>' +
-      '<span class="line-3">予約 ' + esc(showReservation(l.reservation)) + ' ' + expiryChip + '</span>' +
+      line2 + line3 +
       '</span>' +
       '<span class="chev" aria-hidden="true">' + (open ? '⌃' : '⌄') + '</span>' +
       '</button>' +
@@ -891,7 +898,7 @@
     var name = isNet ? 'ネット回線' : 'でんき';
     var icon = isNet ? '🌐' : '⚡';
     var x = rowCalc(r, c.months);
-    var has = !!(r.carrier || toNum(r.planBase) || cbOf(r));
+    var has = !!(toNum(r.planBase) || toNum(r.fee) || toNum(r.deviceFirst) || cbOf(r));
     var sub = r.carrier ? r.carrier + ' ・ ' + yen(x.eff) + '/月' : (has ? yen(x.eff) + '/月' : '未設定（タップで入力）');
     return '<button class="special-row" data-action="open-calc-row" data-kind="' + kind + '" type="button">' +
       '<span class="sp-ico">' + icon + '</span>' +
@@ -915,10 +922,11 @@
     var m = /^line(\d+)$/.exec(s);
     var i = m ? Number(m[1]) : 0;
     if (!c.lines[i]) i = 0;
+    var who = c.lines[i].contractor;
     return {
       row: c.lines[i], kind: 'line', index: i,
       label: CIRCLED[i] || String(i + 1),
-      name: '回線' + (i + 1) + (c.lines[i].contractor ? '・' + c.lines[i].contractor : '')
+      name: '回線' + (i + 1) + (who && who !== '回線' + (i + 1) ? '・' + who : '')
     };
   }
 
@@ -991,10 +999,8 @@
       moneyFld(L.firstMonth, moneyInput('firstMonth', r.firstMonth)) +
       moneyFld(L.firstOpt, moneyInput('firstOpt', r.firstOpt)) +
       moneyFld(L.firstDiscount + '（−）', moneyInput('firstDiscount', r.firstDiscount)) +
-      '</div>' +
-      '<details class="adv"><summary>その他（差額など）</summary><div class="money-grid">' +
       moneyFld(L.otherInit, moneyInput('otherInit', r.otherInit)) +
-      '</div></details>' +
+      '</div>' +
       '</section>' +
 
       '<section class="card money-card">' +
@@ -1055,7 +1061,6 @@
       '<div class="card-head"><h2>案件</h2>' +
       (state.cases.length > 1 ? sel : '<span class="muted-sm">' + esc(c.status) + '</span>') +
       '</div>' +
-      (state.cases.length > 1 ? '' : '<input class="case-name inp" data-case="name" value="' + esc(c.name) + '" aria-label="案件名">') +
       '<div class="route-grid">' +
       '<label class="fld"><span>乗り換え元</span><select class="inp" data-case="fromCarrier">' + froms + '</select></label>' +
       '<span class="route-arrow" aria-hidden="true">→</span>' +
