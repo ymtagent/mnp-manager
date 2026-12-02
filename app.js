@@ -332,7 +332,10 @@
     };
     out.currentId = out.cases.some(function (c) { return c.id === raw.currentId; })
       ? raw.currentId : (out.cases[0] ? out.cases[0].id : null);
-    if (fromLegacy) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(out)); } catch (e) { } }
+    /* 旧形式・旧バージョンのデータは、新形式で書き戻して自動移行を完了させる */
+    if (fromLegacy || toNum(raw.version) !== 3) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(out)); } catch (e) { }
+    }
     return out;
   }
 
