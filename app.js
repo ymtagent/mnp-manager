@@ -899,11 +899,10 @@
     var icon = isNet ? '🌐' : '⚡';
     var x = rowCalc(r, c.months);
     var has = !!(toNum(r.planBase) || toNum(r.fee) || toNum(r.deviceFirst) || cbOf(r));
-    var sub = r.carrier ? r.carrier + ' ・ ' + yen(x.eff) + '/月' : (has ? yen(x.eff) + '/月' : '未設定（タップで入力）');
+    var sub = !has ? '未設定（タップで入力）' : (r.carrier ? r.carrier + ' ・ ' + yen(x.eff) + '/月' : yen(x.eff) + '/月');
     return '<button class="special-row" data-action="open-calc-row" data-kind="' + kind + '" type="button">' +
       '<span class="sp-ico">' + icon + '</span>' +
       '<span class="sp-txt"><b>' + name + '</b><span>' + esc(sub) + '</span></span>' +
-      '<span class="sp-profit ' + moneyCls(x.profit) + '">' + (has ? signedYen(x.profit) : '') + '</span>' +
       '<span class="chev">›</span></button>';
   }
 
@@ -992,7 +991,7 @@
       presetCard(c, s) +
 
       '<section class="card money-card">' +
-      '<div class="card-head"><h2>イニシャル</h2><b class="head-money" id="init-subtotal">' + yen(x.init) + '</b></div>' +
+      '<div class="card-head"><h2>イニシャル</h2><div class="head-fig"><span>小計</span><b id="init-subtotal">' + yen(x.init) + '</b></div></div>' +
       '<div class="money-grid">' +
       moneyFld(L.fee, moneyInput('fee', r.fee)) +
       moneyFld(L.deviceFirst, moneyInput('deviceFirst', r.deviceFirst)) +
@@ -1004,7 +1003,7 @@
       '</section>' +
 
       '<section class="card money-card">' +
-      '<div class="card-head"><h2>ランニング</h2><b class="head-money" id="run-term">' + yen(x.term) + '</b></div>' +
+      '<div class="card-head"><h2>ランニング</h2><div class="head-fig"><span>実質維持費</span><b id="run-term">' + yen(x.term) + '</b></div></div>' +
       '<div class="money-grid">' +
       '<label class="fld span2"><span>プラン名</span><input class="inp" data-row="plan" value="' + esc(r.plan) + '" placeholder="例）トクトクプラン2" autocomplete="off"></label>' +
       moneyFld(L.planBase, moneyInput('planBase', r.planBase)) +

@@ -257,6 +257,9 @@ textarea.inp{min-height:70px;line-height:1.5;resize:vertical}
 
 /* ---------- money sections ---------- */
 .head-money{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+.head-fig{display:flex;align-items:baseline;gap:5px}
+.head-fig span{font-size:10px;font-weight:700;color:var(--muted)}
+.head-fig b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
 .money-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .money-grid .inp{min-height:38px;font-size:16px}
 .money-grid .span2{grid-column:1/-1}
