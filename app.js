@@ -1029,20 +1029,20 @@
 
   function summaryTable(c) {
     var h = '<table class="tbl tbl-sum"><thead><tr>' +
-      '<th class="c-no">回線</th><th class="num">初期費用</th><th class="num">実質月額</th>' +
-      '<th class="num">維持費（' + c.months + 'ヶ月）</th><th class="num">現金CB</th><th class="num">ポイントCB</th><th class="num">利益</th>' +
+      '<th class="c-no">回線</th><th class="num">利益</th><th class="num">初期費用</th><th class="num">実質月額</th>' +
+      '<th class="num">維持費（' + c.months + 'ヶ月）</th><th class="num">現金CB</th><th class="num">ポイントCB</th>' +
       '</tr></thead><tbody>';
 
     function row(icon, r, attrs, cls) {
       var x = rowCalc(r, c.months);
       return '<tr' + (attrs || '') + (cls ? ' class="' + cls + '"' : '') + '>' +
         '<td class="c-no">' + icon + '</td>' +
+        '<td class="num ' + moneyCls(x.profit) + '">' + signedYen(x.profit) + '</td>' +
         '<td class="num">' + yen(x.init) + '</td>' +
         '<td class="num">' + yen(x.eff) + '</td>' +
         '<td class="num">' + yen(x.term) + '</td>' +
         '<td class="num">' + yen(x.cbCash) + '</td>' +
         '<td class="num">' + yen(x.cbPoints) + '</td>' +
-        '<td class="num ' + moneyCls(x.profit) + '">' + signedYen(x.profit) + '</td>' +
         '</tr>';
     }
 
@@ -1054,12 +1054,12 @@
 
     var t = calcCase(c);
     h += '<tr class="total-row"><td class="c-no">合計</td>' +
+      '<td class="num ' + moneyCls(t.profit) + '">' + signedYen(t.profit) + '</td>' +
       '<td class="num">' + yen(t.init) + '</td>' +
       '<td class="num">' + yen(t.eff) + '</td>' +
       '<td class="num">' + yen(t.term) + '</td>' +
       '<td class="num">' + yen(t.cbCash) + '</td>' +
-      '<td class="num">' + yen(t.cbPoints) + '</td>' +
-      '<td class="num ' + moneyCls(t.profit) + '">' + signedYen(t.profit) + '</td></tr>';
+      '<td class="num">' + yen(t.cbPoints) + '</td></tr>';
 
     return h + '</tbody></table>';
   }
