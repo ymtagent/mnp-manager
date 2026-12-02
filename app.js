@@ -1,12 +1,12 @@
-/* MNP管理 — 完全ローカル型 PWA (ver 3)
+/* MNP管理 — 完全ローカル型 PWA (ver 3.1)
  * データはこの端末の localStorage にのみ保存します。外部送信は一切ありません。
  * 旧形式 (mnp-manager:v1) のデータは、読み込み時に v2 形式へ自動移行します。
- * 初回は initial-data.js の匿名8案件（72回線）から始まります。CSV読み込みは不要です。
+ * 初回は initial-data.js の内蔵データ（直近1案件・9回線＋ネット＋でんき）から始まります。
  */
 (function () {
   'use strict';
 
-  var APP_VERSION = '3.0.0';
+  var APP_VERSION = '3.1.0';
   var STORAGE_KEY = 'mnp-manager:v2';
   var LEGACY_KEY = 'mnp-manager:v1';
   var DEFAULT_MONTHS = 7;
@@ -281,7 +281,12 @@
     return b && typeof b.id === 'string' ? b.id : '';
   }
 
-  /* 内蔵の匿名8案件（72回線）。初回表示の初期データに使う。 */
+  /* 内蔵データの印か（現行 builtin1-v1 と、旧版の anon8-v1）。 */
+  function isBuiltinStamp(v) {
+    return typeof v === 'string' && /^(anon8|builtin1)-v\d+$/.test(v);
+  }
+
+  /* 内蔵の初期データ（直近1案件・9回線＋ネット＋でんき）。初回表示の初期データに使う。 */
   function seedBuiltin() {
     var b = window.MNP_BUILTIN_DATA;
     var out = blankState();
@@ -293,6 +298,19 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(out)); } catch (e) { }
     seedBuiltin.seeded = true;
     return out;
+  }
+
+  /* 以前の内蔵データ（旧v3の匿名8案件）が、手を加えずにそのまま残っているか。
+   * 内蔵案件のIDだけ・件数一致・作成時刻＝更新時刻（編集すると更新時刻が動く）で判定する。
+   * 手入力・編集・追加・削除が1つでもあれば false（ユーザーのデータを守る）。 */
+  function isPristineOldBuiltin(cases) {
+    if (!Array.isArray(cases) || cases.length !== 8) return false;
+    for (var i = 0; i < cases.length; i++) {
+      var c = cases[i];
+      if (!c || typeof c.id !== 'string' || !/^anon8-[1-8]$/.test(c.id)) return false;
+      if (toNum(c.createdAt) !== toNum(c.updatedAt)) return false;
+    }
+    return true;
   }
 
   /* 旧バージョンが入れた「サンプル」だけの状態か（手入力があれば false） */
@@ -313,14 +331,17 @@
     }
     var builtinId = builtinDataId();
 
-    /* データが無い端末は、CSV読み込みなしで内蔵の匿名8案件から始める。
+    /* データが無い端末は、CSV読み込みなしで内蔵の初期データ（直近1案件）から始める。
      * ただし内蔵データを全部消した状態（builtin 印つきで0件）は、消したまま尊重する。 */
-    if (!raw || !Array.isArray(raw.cases) || (!raw.cases.length && !(builtinId && raw.builtin === builtinId))) {
+    if (!raw || !Array.isArray(raw.cases) || (!raw.cases.length && !isBuiltinStamp(raw.builtin))) {
       return seedBuiltin();
     }
     /* 旧「サンプル3案件」しか保存されていない端末は内蔵データへ入れ替える。
      * 手入力・CSV・テンプレートで作った案件が1件でもあれば触らない。 */
     if (builtinId && !raw.builtin && looksLikeInitialSample(raw.cases)) return seedBuiltin();
+    /* 旧v3の内蔵8案件が手つかずで残っている端末は、新しい内蔵データ（直近1案件）へ入れ替える。
+     * 手入力・編集・追加があれば isPristineOldBuiltin が false になり、そのまま残す。 */
+    if (builtinId && raw.builtin && raw.builtin !== builtinId && isPristineOldBuiltin(raw.cases)) return seedBuiltin();
 
     var out = {
       version: 2,
@@ -777,8 +798,8 @@
   function viewCompare() {
     if (!state.cases.length) {
       return emptyState('📊', 'まだ案件がありません',
-        '内蔵の匿名8案件（72回線）を入れるか、キャリアプリセット付きテンプレートで始められます。',
-        [['📦 内蔵の8案件を入れる', 'load-builtin', 'primary'], ['🧩 テンプレートから作る', 'new-template', '']]);
+        '内蔵の初期データ（直近1案件・9回線＋ネット＋でんき）を入れるか、キャリアプリセット付きテンプレートで始められます。',
+        [['📦 内蔵の初期データを入れる', 'load-builtin', 'primary'], ['🧩 テンプレートから作る', 'new-template', '']]);
     }
     var cases = sortedCases();
     var total = cases.reduce(function (s, c) { return s + calcCase(c).profit; }, 0);
@@ -1009,16 +1030,16 @@
     return '<div class="stack">' +
       '<div id="report-slot">' + reportHtml() + '</div>' +
       '<div class="card"><h2>データの読み書き</h2><div class="data-list">' +
-      dataItem('📦', '内蔵の匿名8案件', '匿名化した8案件・72回線を入れ直します（CSV不要）', '入れる', 'load-builtin') +
+      dataItem('📦', '内蔵の初期データ', '匿名化した直近1案件（9回線＋ネット＋でんき）を入れ直します（CSV不要）', '入れる', 'load-builtin') +
       dataItem('🧩', '新DBテンプレート', 'キャリアプリセット付きの9回線＋ネット・でんき案件を作ります', '作る', 'new-template') +
       dataItem('📤', 'JSONバックアップ', '全案件を1つのJSONファイルに書き出します（新形式v2）', '書き出す', 'export-json') +
       dataItem('📂', 'JSON復元', 'バックアップから案件を復元します（旧形式もOK）', '読み込む', 'import-json') +
       dataItem('📥', 'CSV読み込み（補助）', '普段は操作不要。スプレッドシートのCSVで入れ替える時だけ使います', 'CSVを選ぶ', 'import-csv') +
       dataItem('✨', 'サンプルデータ', '架空の3案件を今の案件に追加して試せます', '入れる', 'load-sample') +
-      dataItem('🗑', '全データ初期化', '保存した案件を削除して、内蔵の8案件に戻します', '初期化', 'clear-all', true) +
+      dataItem('🗑', '全データ初期化', '保存した案件を削除して、内蔵の初期データに戻します', '初期化', 'clear-all', true) +
       '</div></div>' +
       '<div class="card"><h2>📦 内蔵の初期データ</h2><p class="privacy">' +
-      '最初から入っている8案件・72回線は、実在の氏名・電話番号・MNP予約番号・店舗名・住所・メールを含まない<b>匿名データ</b>です（回線名は「回線1」〜「回線9」）。' +
+      '最初から入っている<b>「ワイモバイル → UQモバイル（最新）」の1案件</b>（9回線＋ネット＋でんき）は、実在の氏名・電話番号・MNP予約番号・店舗名・住所・メールを含まない<b>匿名データ</b>です（回線名は「回線1」〜「回線9」）。' +
       '初期費用・月額・割引・CB・その他調整・合計利益（<b>' + yen(builtinProfit()) + '</b>）は元のスプレッドシートと1円単位で一致し、維持月数は7ヶ月です。' +
       '自由に編集・追加・削除できます。' +
       '</p></div>' +
@@ -2269,12 +2290,12 @@
   function loadBuiltin() {
     var b = window.MNP_BUILTIN_DATA;
     if (!b || !Array.isArray(b.cases) || !b.cases.length) { toast('内蔵データがありません'); return; }
-    if (state.cases.length && !window.confirm('いまの' + state.cases.length + '案件を、内蔵の匿名8案件（72回線）で置き換えます。よろしいですか？\n（先にJSONバックアップを取っておくと安心です）')) return;
+    if (state.cases.length && !window.confirm('いまの' + state.cases.length + '案件を、内蔵の初期データ（直近1案件・9回線＋ネット＋でんき）で置き換えます。よろしいですか？\n（先にJSONバックアップを取っておくと安心です）')) return;
     state = seedBuiltin();
-    ui.report = { cls: '', text: '📦 内蔵の匿名8案件（72回線）を入れました（合計利益 ' + yen(builtinProfit()) + '）' };
+    ui.report = { cls: '', text: '📦 内蔵の初期データ（直近1案件）を入れました（合計利益 ' + yen(builtinProfit()) + '）' };
     ui.tab = 'compare';
     render();
-    toast('内蔵の8案件を入れました');
+    toast('内蔵の初期データを入れました');
   }
 
   function loadSample() {
@@ -2290,13 +2311,13 @@
   }
 
   function clearAll() {
-    if (!window.confirm('この端末に保存した案件を削除して、内蔵の匿名8案件に戻します。よろしいですか？\n（先にJSONバックアップを取っておくと安心です）')) return;
+    if (!window.confirm('この端末に保存した案件を削除して、内蔵の初期データ（直近1案件）に戻します。よろしいですか？\n（先にJSONバックアップを取っておくと安心です）')) return;
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(LEGACY_KEY);
     } catch (e) { }
     state = seedBuiltin();
-    ui.report = { cls: 'warn', text: '🗑 初期化しました（内蔵の匿名8案件に戻しました）' };
+    ui.report = { cls: 'warn', text: '🗑 初期化しました（内蔵の初期データに戻しました）' };
     render();
     toast('初期化しました');
   }
@@ -2390,7 +2411,7 @@
   });
 
   render();
-  if (seedBuiltin.seeded) toast('内蔵の匿名8案件（CSV読み込み不要）を入れました');
+  if (seedBuiltin.seeded) toast('内蔵の初期データ（直近1案件）を入れました');
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
