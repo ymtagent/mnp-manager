@@ -1,7 +1,7 @@
 {
   "name": "MNP管理",
   "short_name": "MNP管理",
-  "description": "スマホ9台のMNP案件を、端末の中だけで管理する利益計算アプリ",
+  "description": "スマホ9台のMNP案件を、キャリア別プラン・割引・CBまで端末の中だけで管理する利益計算アプリ",
   "lang": "ja",
   "dir": "ltr",
   "id": "./",
