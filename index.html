@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MNP管理</title>
+<meta name="description" content="スマホ9台のMNP案件を、端末の中だけで管理する利益計算アプリ">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MNP管理">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-text">
+      <h1 id="app-title">MNP管理</h1>
+      <p id="app-sub" class="sub">9回線の案件を端末内で管理</p>
+    </div>
+    <span class="lock" title="データはこの端末内だけに保存されます" aria-label="端末内保存">🔒</span>
+  </header>
+
+  <main id="main" class="main"></main>
+
+  <nav class="tabbar" id="tabbar" aria-label="メインナビゲーション">
+    <button class="tab" data-action="tab" data-tab="compare" type="button">
+      <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">案件比較</span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="calc" type="button">
+      <span class="tab-icon" aria-hidden="true">🧮</span><span class="tab-label">利益計算</span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="ledger" type="button">
+      <span class="tab-icon" aria-hidden="true">📱</span><span class="tab-label">9台台帳</span>
+    </button>
+    <button class="tab" data-action="tab" data-tab="data" type="button">
+      <span class="tab-icon" aria-hidden="true">💾</span><span class="tab-label">データ管理</span>
+    </button>
+  </nav>
+</div>
+
+<div id="overlay" class="overlay" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<input type="file" id="csv-input" accept=".csv,text/csv,text/plain" hidden>
+<input type="file" id="json-input" accept=".json,application/json,text/plain" hidden>
+
+<script src="./app.js"></script>
+</body>
+</html>
