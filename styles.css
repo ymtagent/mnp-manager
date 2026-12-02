@@ -252,3 +252,8 @@ input,select{background:var(--card)}
 @keyframes slide{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media (max-width:399px){
+  .summary-grid{grid-template-columns:1fr}
+  .summary .amount{font-size:29px}
+}
