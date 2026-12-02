@@ -1,15 +1,15 @@
 /* MNP管理 service worker — アプリ本体だけをキャッシュします。
  * 案件データは localStorage にあり、ここは通りません。
  */
-var CACHE = 'mnp-manager-v13';
+var CACHE = 'mnp-manager-v14';
 var ASSETS = [
   './',
   './index.html',
   './styles.css',
-  './styles.css?v=20261203c',
+  './styles.css?v=20261203d',
   './app.js',
-  './app.js?v=20261203c',
-  './initial-data.js?v=20261203c',
+  './app.js?v=20261203d',
+  './initial-data.js?v=20261203d',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
