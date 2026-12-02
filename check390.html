@@ -11,6 +11,9 @@
 </style>
 </head>
 <body>
-<iframe src="./index.html?preview=390" title="MNP管理 390px"></iframe>
+<iframe id="f" title="MNP管理 390px"></iframe>
+<script>
+  document.getElementById('f').src = './index.html?preview=' + (location.search.replace(/^\?/, '') || '1');
+</script>
 </body>
 </html>
